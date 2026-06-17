@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoQuest: Edição Bioquímica Celular</title>
+    <style>
+        :root {
+            --bg-main: #f5f6fa;
+            --card-white: #ffffff;
+            --text-main: #2c3e50;
+            --accent-carb: #e67e22;
+            --accent-lip: #2ecc71;
+            --accent-prot: #3498db;
+            --accent-quiz: #9c27b0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            transition: background-color 0.5s ease;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-white);
+            border-radius: 24px;
+            box-shadow: 0 12px 32px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+            position: relative;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-quiz);
+            transition: width 0.3s ease;
+        }
+
+        /* Header */
+        .game-header {
+            padding: 25px 30px;
+            background: #fafafa;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .game-title {
+            font-size: 1.3rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .step-counter {
+            font-size: 0.9rem;
+            background: #eee;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            padding: 40px 30px;
+            flex-grow: 1;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.4s ease;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .main-title {
+            font-size: 2.2rem;
+            text-align: center;
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            text-align: center;
+            max-width: 650px;
+            margin-bottom: 35px;
+            line-height: 1.6;
+        }
+
+        /* Grid Selection Layouts */
+        .selection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            width: 100%;
+            max-width: 750px;
+            margin-bottom: 20px;
+        }
+
+        .select-card {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .select-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        }
+
+        .tutors-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        @media (max-width: 700px) {
+            .tutors-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .tutor-card {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tutor-card:hover, .tutor-card.selected {
+            border-color: var(--accent-quiz);
+            background: #f3e5f5;
+            transform: scale(1.03);
+        }
+
+        .tutor-card img {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 8px;
+            border: 3px solid #cbd5e0;
+        }
+
+        .tutor-card .name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            display: block;
+        }
+
+        /* Dialogue Presentation */
+        .dialogue-layout {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            width: 100%;
+        }
+
+        @media (max-width: 650px) {
+            .dialogue-layout { flex-direction: column; text-align: center; }
+        }
+
+        .char-avatar {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid var(--accent-quiz);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+
+        .speech-container {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .name-tag {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #fff;
+            padding: 6px 18px;
+            border-radius: 12px;
+            background: var(--accent-quiz);
+            align-self: flex-start;
+        }
+
+        @media (max-width: 650px) { .name-tag { align-self: center; } }
+
+        .speech-box {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            padding: 25px;
+            border-radius: 20px;
+            font-size: 1.15rem;
+            line-height: 1.6;
+            font-style: italic;
+        }
+
+        /* Quiz Layout */
+        .quiz-box { width: 100%; display: flex; flex-direction: column; gap: 20px; }
+        .question-text { font-size: 1.3rem; font-weight: 700; line-height: 1.5; }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+        @media (min-width: 700px) { .options-grid { grid-template-columns: 1fr 1fr; } }
+
+        .option-card {
+            background: #f8f9fa;
+            border: 2px solid #e2e8f0;
+            padding: 18px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option-card:hover { background: #edf2f7; transform: translateX(4px); }
+        .option-card.selected { border-color: var(--accent-quiz); background: #f3e5f5; }
+        
+        .letter-circle {
+            width: 30px;
+            height: 30px;
+            background: #e2e8f0;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 700;
+        }
+        .option-card.selected .letter-circle { background: var(--accent-quiz); color: #fff; }
+
+        .feedback-box { padding: 20px; border-radius: 16px; display: none; line-height: 1.6; font-weight: 500; }
+        .feedback-box.correct { display: block; background: #d4edda; border: 2px solid #c3e6cb; color: #155724; }
+        .feedback-box.incorrect { display: block; background: #f8d7da; border: 2px solid #f5c6cb; color: #721c24; }
+        
+        /* Action Buttons */
+        .btn {
+            padding: 15px 30px;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+            text-transform: uppercase;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+        .btn-primary { background: #2c3e50; color: white; }
+        .btn-next { align-self: flex-end; }
+        @media (max-width: 650px) { .btn-next { align-self: center; } }
+
+        /* Score Circle */
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: var(--accent-quiz);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            box-shadow: 0 8px 24px rgba(156, 39, 176, 0.3);
+        }
+        .score-circle .num { font-size: 2.8rem; font-weight: 800; }
+        .score-circle .lbl { font-size: 0.85rem; text-transform: uppercase; font-weight: 600; opacity: 0.9; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div class="progress-container"><div id="progress" class="progress-bar"></div></div>
+
+        <div class="game-header">
+            <div id="game-title" class="game-title">GeoQuest: Bioquímica Celular</div>
+            <div id="step-counter" class="step-counter">Menu</div>
+        </div>
+
+        <div id="screen-mission" class="screen active">
+            <h1 class="main-title">🧪 Escolha Sua Missão</h1>
+            <p class="subtitle">Selecione abaixo o módulo biológico que deseja revisar e testar seus conhecimentos hoje!</p>
+            <div class="selection-grid">
+                <div class="select-card" style="border-color: var(--accent-carb); color: var(--accent-carb);" onclick="selectMission('carboidratos')">🍞 MISSÃO CARBOIDRATOS</div>
+                <div class="select-card" style="border-color: var(--accent-lip); color: var(--accent-lip);" onclick="selectMission('lipidios')">🥑 MISSÃO LIPÍDIOS</div>
+                <div class="select-card" style="border-color: var(--accent-prot); color: var(--accent-prot);" onclick="selectMission('proteinas')">🥩 MISSÃO PROTEÍNAS</div>
+            </div>
+        </div>
+
+        <div id="screen-tutor" class="screen">
+            <h1 class="main-title">⚔️ Escolha seu Tutor</h1>
+            <p class="subtitle">Escolha um dos Pecados Capitais para guiar seus estudos e avaliar seu desempenho.</p>
+            <div class="tutors-grid" id="tutors-container"></div>
+            <button class="btn btn-primary" style="margin-top: 30px;" onclick="confirmTutor()">Confirmar e Iniciar 🚀</button>
+        </div>
+
+        <div id="screen-intro" class="screen">
+            <div class="dialogue-layout">
+                <img id="intro-avatar" src="" alt="Tutor" class="char-avatar">
+                <div class="speech-container">
+                    <div id="intro-name" class="name-tag">Nome</div>
+                    <div id="intro-text" class="speech-box">Fala</div>
+                    <button class="btn btn-primary btn-next" onclick="startQuiz()">Entrar no Desafio ⚔️</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-quiz" class="screen">
+            <div class="quiz-box">
+                <div id="quiz-question" class="question-text">Enunciado</div>
+                <div class="options-grid">
+                    <div class="option-card" onclick="selectOption('A')"><div class="letter-circle">A</div><span id="opt-A"></span></div>
+                    <div class="option-card" onclick="selectOption('B')"><div class="letter-circle">B</div><span id="opt-B"></span></div>
+                    <div class="option-card" onclick="selectOption('C')"><div class="letter-circle">C</div><span id="opt-C"></span></div>
+                    <div class="option-card" onclick="selectOption('D')"><div class="letter-circle">D</div><span id="opt-D"></span></div>
+                </div>
+                <div id="quiz-feedback" class="feedback-box"></div>
+                <button id="btn-quiz-action" class="btn btn-primary btn-next" onclick="handleQuizAction()">Confirmar Resposta 🎯</button>
+            </div>
+        </div>
+
+        <div id="screen-results" class="screen">
+            <h1 class="main-title">🏆 Fim da Missão!</h1>
+            <div class="score-circle">
+                <div id="final-score" class="num">0</div>
+                <div class="lbl">Pontos</div>
+            </div>
+            <div class="dialogue-layout" style="margin-top: 20px;">
+                <img id="end-avatar" src="" alt="Tutor" class="char-avatar">
+                <div class="speech-container">
+                    <div id="end-name" class="name-tag">Nome</div>
+                    <div id="end-text" class="speech-box">Feedback final</div>
+                </div>
+            </div>
+            <button class="btn btn-primary" style="margin-top: 30px;" onclick="resetToMenu()">🔄 Voltar ao Menu Principal</button>
+        </div>
+    </div>
+
+    <script>
+        // Database parsed from Python source scripts
+        const TUTORES = {
+            "1": {"nome": "Meliodas", "imagem": "Meliodas-new.jpg", "falas": {"lipidios": "Sate, sate, sate! Vamos ver se você tem força para dominar os Lipídios!", "proteinas": "Sate, sate, sate! Vamos ver se você tem força para dominar os Carboidratos e a Bioquímica!", "carboidratos": "Sate, sate, sate! Vamos ver se você tem força para dominar os Carboidratos!"}},
+            "2": {"nome": "Diane", "imagem": "Diane-new.jpg", "falas": {"lipidios": "Não precisa ter medo! Eu vou te ajudar a esmagar essas gordurinhas com meu martelo Gideon!", "proteinas": "Não precisa ter medo! Eu vou te ajudar a esmagar essas questões com meu martelo Gideon!", "carboidratos": "Não precisa ter medo! Eu vou te ajudar a esmagar essas questões com meu martelo Gideon!"}},
+            "3": {"nome": "Ban", "imagem": "Ban-new.jpg", "falas": {"lipidios": "Heh... Você acha que consegue roubar a resposta certa sobre o colesterol? Vamos descobrir...", "proteinas": "Heh... Você acha que consegue roubar a resposta certa? Vamos descobrir...", "carboidratos": "Heh... Você acha que consegue roubar a resposta certa? Vamos descobrir..."}},
+            "4": {"nome": "King", "imagem": "King-new.jpg", "falas": {"lipidios": "Ah, os lipídios guardam tanta energia... perfeito para eu tirar uma soneca. Mas vou te guiar primeiro.", "proteinas": "Ah, que sono... Mas tudo bem, vou usar a Lança Espiritual Chastiefol para guiar seus estudos.", "carboidratos": "Ah, que sono... Mas tudo bem, vou usar a Lança Espiritual Chastiefol para guiar seus estudos."}},
+            "5": {"nome": "Gowther", "imagem": "Gowther-new.jpg", "falas": {"lipidios": "Analisando dados do jogador... Preparando simulação de membranas lipídicas e hormônios esteroides.", "proteinas": "Analisando dados do jogador... Preparando simulação de memória celular e reações enzimáticas.", "carboidratos": "Analisando dados do jogador... Preparando simulação de metabolismo de glicídios."}},
+            "6": {"nome": "Merlin", "imagem": "Merlin-new.jpg", "falas": {"lipidios": "A magia da estrutura celular é fascinante. Mostre-me seu conhecimento sobre as moléculas apolares.", "proteinas": "A magia do corpo humano é a mais fascinante. Mostre-me o quão longe vai o seu conhecimento.", "carboidratos": "A magia do corpo humano é a mais fascinante. Mostre-me o quão longe vai o seu conhecimento sobre energia celular."}},
+            "7": {"nome": "Escanor", "imagem": "Escanor-new.jpg", "falas": {"lipidios": "Quem decidiu que o colesterol alto me assusta? Fui eu quem decidiu! Deixe o Orgulho iluminar sua mente!", "proteinas": "Quem decidiu que essa prova é difícil? Fui eu quem decidiu! Deixe o Orgulho iluminar sua mente!", "carboidratos": "Quem decidiu que essa prova é difícil? Fui eu quem decidiu! Deixe o Orgulho iluminar sua mente!"}},
+            "8": {"nome": "Hawk", "imagem": "Hawk-new.jpg", "falas": {"lipidios": "Pugo! Se você errar, eu vou comer todas as suas sobras de toucinho! Vamos lá!", "proteinas": "Pugo! Se você errar, eu vou comer todas as suas sobras de jantar! Vamos lá!", "carboidratos": "Pugo! Se você errar, eu vou comer todas as suas sobras de amido! Vamos lá!"}}
+        };
+
+        const BANCO_QUESTOES = {
+            carboidratos: [
+                {enunciado: "Funções Vitais: Os carboidratos (glicídios) possuem duas funções vitais no organismo que despencam em provas. Quais são elas?", opcoes: {A: "Defesa e Enzimática", B: "Energética e Estrutural", C: "Isolante térmico e Hormonal", D: "Transporte e Contração"}, resposta: "B", feedback: "Correto! Eles são a fonte primordial de energia e compõem estruturas essenciais, como paredes celulares."},
+                {enunciado: "Estrutura do DNA: Os monossacarídeos são os 'tijolos' básicos. Qual pentose é estrutural e responsável por formar o DNA?", opcoes: {A: "Ribose", B: "Glicose", C: "Desoxirribose", D: "Frutose"}, resposta: "C", feedback: "Exato! A desoxirribose forma o DNA e a ribose forma o RNA."},
+                {enunciado: "A Hexose Principal: As hexoses são carboidratos energéticos importantes. Qual delas é a principal fonte de energia dos seres vivos?", opcoes: {A: "Frutose", B: "Glicose", C: "Galactose", D: "Sacarose"}, resposta: "B", feedback: "Perfeito! A glicose é uma hexose de absorção imediata e a principal fonte de energia."},
+                {enunciado: "Oligossacarídeos: A sacarose, nosso açúcar de mesa refinado, é um dissacarídeo formado pela união de quais monossacarídeos?", opcoes: {A: "Glicose + Glicose", B: "Glicose + Galactose", C: "Frutose + Galactose", D: "Glicose + Frutose"}, resposta: "D", feedback: "Isso aí! A sacarose é a união da glicose com a frutose."},
+                {enunciado: "Açúcar do Leite: Qual dissacarídeo é obtido do leite e é formado pela combinação de Glicose + Galactose?", opcoes: {A: "Maltose", B: "Lactose", C: "Sacarose", D: "Amido"}, resposta: "B", feedback: "Correto! A lactose une glicose e galactose, enquanto a maltose une duas moléculas de glicose."},
+                {enunciado: "Reserva Vegetal: Os polissacarídeos são macromoléculas. Qual atua como reserva energética nos vegetais e possui liberação prolongada?", opcoes: {A: "Amido", B: "Glicogênio", C: "Celulose", D: "Quitina"}, resposta: "A", feedback: "Muito bem! O amido é a reserva dos vegetais e libera energia de forma prolongada."},
+                {enunciado: "Reserva Animal: Nos animais e fungos, a reserva energética é diferente. Onde o glicogênio fica armazenado no corpo humano?", opcoes: {A: "Cérebro e rins", B: "Tecido adiposo e pele", C: "Fígado e músculos esqueléticos", D: "Pâncreas e baço"}, resposta: "C", feedback: "Exato! Nos humanos, o glicogênio fica guardado no fígado e nos músculos esqueléticos."},
+                {enunciado: "Muralha Celular: Alguns polissacarídeos têm função estrutural. Qual deles forma a parede celular dos vegetais e é matéria-prima do papel?", opcoes: {A: "Celulose", B: "Quitina", B: "Amido", D: "Lactose"}, resposta: "A", feedback: "Correto! A celulose constitui a parede celular dos vegetais."},
+                {enunciado: "Exoesqueleto: Qual polissacarídeo estrutural forma o exoesqueleto dos insetos (artrópodes) e a parede celular dos fungos?", opcoes: {A: "Celulose", B: "Glicogênio", C: "Maltose", D: "Quitina"}, resposta: "D", feedback: "Perfeito! A quitina constitui o exoesqueleto de artrópodes e também protege os fungos."},
+                {enunciado: "O Mecanismo do Jejum: O que o fígado faz quando os níveis de glicose no sangue caem durante um jejum ou atividade intensa?", opcoes: {A: "Produz lipídios no tecido adiposo.", B: "Hidrolisa (quebra) o glicogênio armazenado para liberar glicose.", C: "Absorve celulose diretamente.", D: "Sintetiza mais amido a partir da água."}, resposta: "B", feedback: "Muito bem! O fígado hidrolisa o glicogênio de volta em glicose pura para manter o corpo funcionando."},
+                {enunciado: "A Pegadinha da Celulose: É verdade que a celulose é completamente inútil para a dieta humana por não possuirmos a enzima celulase?", opcoes: {A: "Verdadeiro, não serve para nada.", B: "Falso, ela atua como fibra, absorvendo água e melhorando o trânsito intestinal."}, resposta: "B", feedback: "Exato! Não possuímos celulase para digeri-la como energia, mas a celulose atua como fibra essencial para o bolo fecal."},
+                {enunciado: "Energia na Natureza: Animais ruminantes conseguem utilizar a celulose como fonte direta de energia. Essa afirmação é:", opcoes: {A: "Verdadeira", B: "Falsa"}, resposta: "A", feedback: "Correto! Apenas animais ruminantes conseguem extrair energia da celulose graças aos microrganismos em seus estômagos."},
+                {enunciado: "Dietas Low Carb: Ao cortar carboidratos, o corpo esgota o glicogênio. De onde o corpo é forçado a buscar energia, promovendo o emagrecimento?", opcoes: {A: "Nas proteínas do cabelo", B: "Na quebra da celulose estomacal", C: "Nos lipídios (gorduras) do tecido adiposo", D: "Nos ácidos nucleicos do DNA"}, resposta: "C", feedback: "Perfeito! Cortando carboidratos, o corpo busca energia nas gorduras armazenadas, promovendo a perda de peso."},
+                {enunciado: "Sprint de Energia: Um atleta precisa de energia IMEDIATA durante a prova. Qual tipo de carboidrato ele deve consumir?", opcoes: {A: "Amido (Raízes)", B: "Celulose (Folhas)", C: "Monossacarídeos ou Sacarose (Mel, Frutas, Rapadura)", D: "Quitina (Casca de inseto)"}, resposta: "C", feedback: "Isso mesmo! Monossacarídeos e sacarose têm quebra fácil e absorção quase instantânea."},
+                {enunciado: "Energia Duradoura: Para manter-se saciado e com energia prolongada ao longo do dia, qual carboidrato complexo é o mais indicado?", opcoes: {A: "Glicose pura", B: "Amido (Massas, raízes, batata)", C: "Frutose (Suco coado)", D: "Lactose (Leite)"}, resposta: "B", feedback: "Exato! O amido, presente em massas e raízes, é uma reserva que libera energia de forma prolongada, ideal para saciedade contínua."}
+            ],
+            lipidios: [
+                {enunciado: "A Natureza dos Lipídios: Lipídios são substâncias orgânicas insolúveis em água. Qual é a sua relação primária com a energia no nosso organismo?", opcoes: {A: "São a única fonte de energia do corpo.", B: "Constituem nossa segunda principal fonte de energia.", C: "Não fornecem energia, apenas estrutura.", D: "São gastos imediatamente, antes dos carboidratos."}, resposta: "B", feedback: "Correto! Os lipídios são apolares e constituem a nossa segunda principal fonte de energia."},
+                {enunciado: "Vantagem Evolutiva: Por que o armazenamento de energia na forma de lipídios é muito vantajoso para os animais?", opcoes: {A: "Porque atraem muita água, hidratando o corpo.", B: "Porque pesam menos por serem hidrofílicos.", C: "Porque são majoritariamente hidrofóbicos, armazenando muita energia sem reter água e economizando peso.", D: "Porque são convertidos rapidamente em proteínas."}, resposta: "C", feedback: "Exato! Eles são hidrofóbicos, o que permite estocar muita energia economizando peso."},
+                {enunciado: "Funções Múltiplas: Além de fornecer energia, os lipídios possuem várias funções-chave. Qual das opções abaixo é uma delas?", opcoes: {A: "Atuar como catalisador de reações químicas.", B: "Transportar oxigênio no sangue.", C: "Realizar a contração muscular.", D: "Isolamento térmico, elétrico e mecânico (amortecimento)."}, resposta: "D", feedback: "Perfeito! Eles também participam ativamente da composição das membranas celulares."},
+                {enunciado: "O Grupo dos Glicerídeos: Glicerídeos representam as gorduras e os óleos. Qual é a principal diferença física entre eles à temperatura ambiente?", opcoes: {A: "As gorduras são sólidas e os óleos são líquidos.", B: "Ambos são sólidos, mas os óleos são solúveis em água.", C: "As gorduras são gasosas e os óleos são líquidos.", D: "As gorduras são líquidas e os óleos são sólidos."}, resposta: "A", feedback: "Isso aí! Gorduras (geralmente animais) são sólidas, e óleos (geralmente vegetais) são líquidos."},
+                {enunciado: "O Armazém do Corpo: Nos animais, as gorduras são armazenadas em células específicas do tecido adiposo. Qual o nome dessas células?", opcoes: {A: "Hepatócitos", B: "Neurônios", C: "Adipócitos", D: "Leucócitos"}, resposta: "C", feedback: "Correto! As gorduras são armazenadas em células chamadas adipócitos."},
+                {enunciado: "Barreira Protetora: Os cerídeos (ceras) possuem qual função principal na natureza?", opcoes: {A: "Reserva de energia rápida.", B: "Proteção e impermeabilização das superfícies.", C: "Atuar como enzimas digestivas.", D: "Transporte de colesterol."}, resposta: "B", feedback: "Exato! Nas plantas, recobrem folhas; nos animais, formam a cera do ouvido e óleos impermeabilizantes."},
+                {enunciado: "O Pássaro e o Petróleo (Dica ENEM): O detergente usado para limpar aves afetadas por derramamento de petróleo remove também o cerídeo da glândula uropigiana. O que acontece com a ave sem esse óleo?", opcoes: {A: "Ela perde a camada impermeabilizante, as penas encharcam e perde a flutuação e homeotermia.", B: "Ela passa a voar mais rápido por estar mais leve.", C: "Ela começa a fotossintetizar.", D: "Aumenta sua imunidade contra o petróleo."}, resposta: "A", feedback: "Muito bem! O óleo impermeabiliza as penas, e sem ele a ave não flutua nem mantém a temperatura."},
+                {enunciado: "A Base da Célula: Qual grupo de lipídios é o componente fundamental e estrutural das membranas celulares, organizando-se em uma dupla camada?", opcoes: {A: "Carotenoides", B: "Esteroides", C: "Fosfolipídios", D: "Cerídeos"}, resposta: "C", feedback: "Correto! Os fosfolipídios formam a dupla camada lipídica das células."},
+                {enunciado: "O Duplo Caráter: Os fosfolipídios têm caráter anfifílico (antipático). Como é estruturada essa molécula?", opcoes: {A: "Cabeça polar hidrofóbica e caudas apolares hidrofílicas.", B: "Ambas as partes são polares e atraem água.", C: "Cabeça polar (hidrofílica) e duas caudas apolares (hidrofóbicas).", D: "Não interagem com a água de forma alguma."}, resposta: "C", feedback: "Exato! A cabeça interage com a água (hidrofílica) e as caudas a repelem (hidrofóbica)."},
+                {enunciado: "A Saúde da Visão: Os carotenoides são pigmentos importantes. O Caroteno (presente na cenoura) é precursor de qual vitamina essencial para a retina?", opcoes: {A: "Vitamina C", B: "Vitamina D", C: "Vitamina A", D: "Vitamina K"}, resposta: "C", feedback: "Perfeito! O caroteno é o precursor direto da Vitamina A no nosso organismo."},
+                {enunciado: "O Esteróide Mais Famoso: De onde vem a maior parte do colesterol presente no corpo humano?", opcoes: {A: "100% ingerido através da dieta vegetal.", B: "70% é produzido no próprio corpo (fígado) e 30% vem da dieta animal.", C: "Vem exclusivamente de óleos vegetais de fritura.", D: "Produzido pelo tecido adiposo a partir de açúcares."}, resposta: "B", feedback: "Acertou! Nosso próprio fígado produz 70% do colesterol, e o restante vem da dieta animal."},
+                {enunciado: "Precursor Vital: O colesterol muitas vezes é visto como vilão, mas ele é vital por ser precursor de várias substâncias. Quais são elas?", opcoes: {A: "Glicose e frutose.", B: "Queratina e colágeno.", C: "Vitamina C e insulina.", D: "Vitamina D e hormônios sexuais (Testosterona, Progesterona)."}, resposta: "D", feedback: "Correto! Ele compõe a membrana celular e dá origem à Vitamina D e hormônios sexuais."},
+                {enunciado: "Os Táxis do Sangue: Como o colesterol é lipídico (apolar), ele precisa das lipoproteínas LDL e HDL para viajar no sangue. Qual doença o excesso de LDL (o colesterol ruim) causa?", opcoes: {A: "Escorbuto", B: "Aterosclerose", C: "Raquitismo", D: "Diabetes"}, resposta: "B", feedback: "Isso aí! O LDL oxida e se deposita nas paredes dos vasos sanguíneos, causando aterosclerose."},
+                {enunciado: "A Equipe de Limpeza: O HDL é conhecido como 'Colesterol Bom'. Qual é o seu papel no organismo?", opcoes: {A: "Ele transporta o colesterol para entupir os tecidos musculares.", B: "Ele produz mais gordura no tecido adiposo.", C: "Ele remove o excesso de colesterol dos vasos, levando de volta ao fígado.", D: "Ele converte gordura em proteínas de defesa."}, resposta: "C", feedback: "Muito bem! Ele faz a 'limpeza' das artérias e conduz o excesso para ser eliminado."},
+                {enunciado: "Dietas e Hormônios (Dica de Prova): O que pode acontecer se uma pessoa eliminar 100% da ingestão e produção de colesterol da sua biologia?", opcoes: {A: "Ela fica imune a infartos e viverá perfeitamente saudável.", B: "Sua respiração celular aumenta drasticamente.", C: "Ela pode prejudicar severamente a síntese de testosterona e progesterona.", D: "As membranas celulares ficarão mais rígidas e impermeáveis."}, resposta: "C", feedback: "Exato! Como o colesterol é precursor desses hormônios, cortá-lo 100% prejudicaria essa síntese vital."}
+            ],
+            proteinas: [
+                {enunciado: "A Base da Vida: As proteínas são macromoléculas essenciais para os seres vivos. Qual é a molécula menor (monômero) responsável por formar essas estruturas?", opcoes: {A: "Glicídios", B: "Ácidos Graxos", C: "Aminoácidos", D: "Nucleotídeos"}, resposta: "C", feedback: "Excelente! As proteínas são polímeros formados pela união de moléculas menores chamadas aminoácidos."},
+                {enunciado: "A Ligação Estrutural: A união entre dois aminoácidos ocorre com a perda de uma molécula de água. Como é chamada essa ligação?", opcoes: {A: "Ligação Glicosídica", B: "Ligação Peptídica", C: "Ligação Fosfodiéster", D: "Ligação de Hidrogênio"}, resposta: "B", feedback: "Correto! A ligação peptídica ocorre pela reação de desidratação entre o grupo carboxila e o grupo amina."},
+                {enunciado: "Forma é Função: A forma da proteína define sua função. Qual nível de organização estrutural corresponde à sequência linear de aminoácidos?", opcoes: {A: "Primária", B: "Secundária", C: "Terciária", D: "Quaternária"}, resposta: "A", feedback: "Exato! A estrutura primária é linear e determinada diretamente pelo DNA."},
+                {enunciado: "Proteínas em Ação: Diversas proteínas exercem funções vitais no organismo humano. Qual das proteínas abaixo tem função de 'Transporte'?", opcoes: {A: "Queratina", B: "Insulina", C: "Colágeno", D: "Hemoglobina"}, resposta: "D", feedback: "Perfeito! A hemoglobina é a proteína responsável por transportar oxigênio no sangue."},
+                {enunciado: "O Poder dos Catalisadores: Quase todas as enzimas são proteínas. Qual é a principal função de uma enzima no organismo?", opcoes: {A: "Servir de reserva de energia a longo prazo.", B: "Acelerar as reações químicas no organismo.", C: "Impermeabilizar superfícies.", D: "Formar o tecido adiposo."}, resposta: "B", feedback: "Muito bem! As enzimas atuam acelerando reações como catalisadores biológicos."},
+                {enunciado: "Encaixe Perfeito: As enzimas possuem alta especificidade. Qual modelo descreve a interação onde o substrato se encaixa perfeitamente no 'sítio ativo' da enzima?", opcoes: {A: "Modelo Induzido", B: "Modelo Chave-Fechadura", C: "Modelo do Mosaico Fluido", D: "Modelo de Saturação"}, resposta: "B", feedback: "Acertou! O modelo Chave-Fechadura explica como um substrato específico (chave) se liga à sua enzima específica (fechadura)."},
+                {enunciado: "Limites da Temperatura: O que ocorre com uma enzima quando exposta a temperaturas muito elevadas, como em uma febre alta?", opcoes: {A: "Sofre desnaturação, perdendo sua forma 3D original.", B: "Sofre hidrólise e se transforma em glicose.", C: "Multiplica-se rapidamente.", D: "Torna-se um lipídio."}, resposta: "A", feedback: "Correto! Temperaturas extremas causam o desdobramento da proteína, processo chamado de desnaturação."},
+                {enunciado: "A Pegadinha da Desnaturação: Quando uma enzima desnatura, ela perde o seu sítio ativo e é inativada. No entanto, qual estrutura ela NÃO perde nesse processo?", opcoes: {A: "As pontes de hidrogênio.", B: "A estrutura terciária.", C: "As ligações peptídicas da estrutura primária.", D: "As interações hidrofóbicas."}, resposta: "C", feedback: "Isso aí! A desnaturação não é forte o suficiente para romper as ligações peptídicas que unem os aminoácidos."},
+                {enunciado: "Reservas Animais vs. Vegetais: Os carboidratos possuem função de reserva energética. Como é chamada a reserva encontrada em animais e fungos (armazenada no fígado e músculos)?", opcoes: {A: "Amido", B: "Glicogênio", C: "Celulose", D: "Quitina"}, resposta: "B", feedback: "Excelente! Enquanto o amido é vegetal, o glicogênio é a reserva animal."},
+                {enunciado: "Estruturas Rígidas: Alguns carboidratos têm função puramente estrutural. Qual dos polissacarídeos abaixo forma a parede celular vegetal?", opcoes: {A: "Celulose", B: "Queratina", C: "Glicogênio", D: "Colesterol"}, resposta: "A", feedback: "Perfeito! A celulose constitui a parede celular das plantas e atua de forma estrutural."},
+                {enunciado: "A Dieta e a Energia: Em dietas Low Carb, o consumo de carboidratos é drasticamente reduzido. Onde o corpo vai buscar energia prioritariamente após os estoques de glicogênio acabarem?", opcoes: {A: "Nas proteínas dos músculos apenas.", B: "Nos lipídios (tecido adiposo).", C: "Na água corporal.", D: "Nos ácidos nucleicos."} , resposta: "B", feedback: "Acertou! Reduzindo o glicogênio, o corpo é forçado a quebrar os lipídios para obter energia."},
+                {enunciado: "A Fronteira da Célula: Qual tipo de lipídio possui caráter anfifílico e é o componente fundamental das membranas celulares?", opcoes: {A: "Glicerídeos", B: "Cerídeos", C: "Fosfolipídios", D: "Colesterol"}, resposta: "C", feedback: "Correto! Os fosfolipídios compõem a dupla camada lipídica das membranas devido à sua porção polar e apolar."},
+                {enunciado: "O Transportador Ruim: O colesterol é transportado por lipoproteínas. Qual delas é conhecida popularmente como 'colesterol ruim' por acumular-se nas artérias?", opcoes: {A: "HDL", B: "ATP", C: "LDL", D: "DNA"}, resposta: "C", feedback: "Muito bem! O LDL transporta o colesterol para os tecidos, mas em excesso pode causar aterosclerose."},
+                {enunciado: "Colesterol na Natureza: Verdadeiro ou Falso? Óleos vegetais (como óleo de soja) são ricos em colesterol.", opcoes: {A: "Verdadeiro", B: "Falso"}, resposta: "B", feedback: "Exato, é Falso! O colesterol é exclusivo dos animais; todo óleo vegetal é 'zero colesterol'."},
+                {enunciado: "Vantagem de Armazenamento: Por que o armazenamento de lipídios é considerado mais vantajoso que o de carboidratos?", opcoes: {A: "Porque geram menos calorias e mais água.", B: "Porque se dissolvem facilmente no sangue.", C: "Porque são majoritariamente hidrofóbicos e geram mais energia por grama.", D: "Porque formam ligações peptídicas mais fortes."}, resposta: "C", feedback: "Perfeito! Você completou a jornada! Lipídios guardam mais energia sem reter água (hidrofóbicos), economizando peso para o animal."}
+            ]
+        };
+
+        // State Machine
+        let selectedMission = '';
+        let selectedTutorId = '';
+        let currentQuestions = [];
+        let questionIndex = 0;
+        let score = 0;
+        let selectedAnswer = null;
+        let isEvaluated = false;
+
+        // Render Tutor cards in Screen 2
+        function buildTutorGrid() {
+            const container = document.getElementById('tutors-container');
+            container.innerHTML = '';
+            Object.keys(TUTORES).forEach(key => {
+                const item = TUTORES[key];
+                container.innerHTML += `
+                    <div class="tutor-card" id="tutor-${key}" onclick="chooseTutorCard('${key}')">
+                        <img src="./${item.imagem}" alt="${item.nome}">
+                        <span class="name">${item.nome}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function selectMission(missionKey) {
+            selectedMission = missionKey;
+            currentQuestions = BANCO_QUESTOES[missionKey];
+            document.getElementById('screen-mission').classList.remove('active');
+            document.getElementById('screen-tutor').classList.add('active');
+            document.getElementById('step-counter').innerText = "Tutor";
+            buildTutorGrid();
+        }
+
+        function chooseTutorCard(key) {
+            selectedTutorId = key;
+            document.querySelectorAll('.tutor-card').forEach(card => card.classList.remove('selected'));
+            document.getElementById(`tutor-${key}`).classList.add('selected');
+        }
+
+        function confirmTutor() {
+            if (!selectedTutorId) {
+                alert("Por favor, selecione um tutor para te guiar!");
+                return;
+            }
+            const tutor = TUTORES[selectedTutorId];
+            document.getElementById('intro-avatar').src = `./${tutor.imagem}`;
+            document.getElementById('intro-name').innerText = tutor.nome;
+            document.getElementById('intro-text').innerText = tutor.falas[selectedMission];
+
+            document.getElementById('screen-tutor').classList.remove('active');
+            document.getElementById('screen-intro').classList.add('active');
+        }
+
+        function startQuiz() {
+            questionIndex = 0;
+            score = 0;
+            document.getElementById('screen-intro').classList.remove('active');
+            document.getElementById('screen-quiz').classList.add('active');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            isEvaluated = false;
+            selectedAnswer = null;
+            const currentQ = currentQuestions[questionIndex];
+            
+            document.getElementById('step-counter').innerText = `Questão ${questionIndex + 1}/${currentQuestions.length}`;
+            document.getElementById('quiz-question').innerText = currentQ.enunciado;
+            
+            document.getElementById('opt-A').innerText = currentQ.opcoes.A;
+            document.getElementById('opt-B').innerText = currentQ.opcoes.B;
+            document.getElementById('opt-C').innerText = currentQ.opcoes.C || '';
+            document.getElementById('opt-D').innerText = currentQ.opcoes.D || '';
+
+            // Handle dual-choice questions (True/False)
+            const cards = document.querySelectorAll('.option-card');
+            cards[2].style.display = currentQ.opcoes.C ? 'flex' : 'none';
+            cards[3].style.display = currentQ.opcoes.D ? 'flex' : 'none';
+
+            cards.forEach(card => {
+                card.classList.remove('selected');
+                card.style.backgroundColor = '#f8f9fa';
+                card.style.borderColor = '#e2e8f0';
+                card.style.pointerEvents = 'auto';
+            });
+
+            document.getElementById('quiz-feedback').style.display = 'none';
+            document.getElementById('quiz-feedback').classList.remove('correct', 'incorrect');
+            document.getElementById('btn-quiz-action').innerText = "Confirmar Resposta 🎯";
+            
+            // Progress Bar
+            const pct = (questionIndex / currentQuestions.length) * 100;
+            document.getElementById('progress').style.width = `${pct}%`;
+        }
+
+        function selectOption(letter) {
+            if (isEvaluated) return;
+            selectedAnswer = letter;
+            const keys = ['A', 'B', 'C', 'D'];
+            const cards = document.querySelectorAll('.option-card');
+            keys.forEach((k, idx) => {
+                if (k === letter) cards[idx].classList.add('selected');
+                else cards[idx].classList.remove('selected');
+            });
+        }
+
+        function handleQuizAction() {
+            if (selectedAnswer === null && !isEvaluated) {
+                alert("Selecione uma alternativa antes de confirmar!");
+                return;
+            }
+
+            if (!isEvaluated) {
+                isEvaluated = true;
+                const currentQ = currentQuestions[questionIndex];
+                const feedbackBox = document.getElementById('quiz-feedback');
+                const cards = document.querySelectorAll('.option-card');
+                const keys = ['A', 'B', 'C', 'D'];
+
+                cards.forEach(card => card.style.pointerEvents = 'none');
+
+                const userIdx = keys.indexOf(selectedAnswer);
+                const correctIdx = keys.indexOf(currentQ.resposta);
+
+                if (selectedAnswer === currentQ.resposta) {
+                    score += 100;
+                    feedbackBox.classList.add('correct');
+                    feedbackBox.innerHTML = `<strong>🟢 Acerto Crítico!</strong> ${currentQ.feedback}`;
+                    cards[userIdx].style.backgroundColor = '#d4edda';
+                    cards[userIdx].style.borderColor = '#28a745';
+                } else {
+                    feedbackBox.classList.add('incorrect');
+                    feedbackBox.innerHTML = `<strong>❌ Dano Sofrido!</strong> A resposta certa era [${currentQ.resposta}]. ${currentQ.feedback}`;
+                    cards[userIdx].style.backgroundColor = '#f8d7da';
+                    cards[userIdx].style.borderColor = '#dc3545';
+                    cards[correctIdx].style.backgroundColor = '#d4edda';
+                    cards[correctIdx].style.borderColor = '#28a745';
+                }
+                
+                feedbackBox.style.display = 'block';
+                document.getElementById('btn-quiz-action').innerText = (questionIndex === currentQuestions.length - 1) ? "Ver Resultado Final 🏆" : "Próxima Questão ➡️";
+            } else {
+                if (questionIndex < currentQuestions.length - 1) {
+                    questionIndex++;
+                    renderQuestion();
+                } else {
+                    showFinalResults();
+                }
+            }
+        }
+
+        function showFinalResults() {
+            document.getElementById('screen-quiz').classList.remove('active');
+            document.getElementById('screen-results').classList.add('active');
+            document.getElementById('step-counter').innerText = "Fim";
+            document.getElementById('progress').style.width = `100%`;
+
+            const tutor = TUTORES[selectedTutorId];
+            document.getElementById('final-score').innerText = `${score}`;
+            document.getElementById('end-avatar').src = `./${tutor.imagem}`;
+            document.getElementById('end-name').innerText = tutor.nome;
+
+            const maxScore = currentQuestions.length * 100;
+            const endTextEl = document.getElementById('end-text');
+
+            if (score === maxScore) {
+                endTextEl.innerText = `${tutor.nome}: Incrível! Você alcançou o nível de um verdadeiro Pecado Capital da Biologia Celular!`;
+            } else if (score >= maxScore * 0.7) {
+                endTextEl.innerText = `${tutor.nome}: Muito bom! Com mais um pouco de treino, as moléculas e o metabolismo não terão segredos para você.`;
+            } else {
+                endTextEl.innerText = `${tutor.nome}: Precisamos treinar mais. Revise os conceitos fundamentais e atente-se às Dicas de Prova!`;
+            }
+        }
+
+        function resetToMenu() {
+            selectedMission = '';
+            selectedTutorId = '';
+            document.getElementById('screen-results').classList.remove('active');
+            document.getElementById('screen-mission').classList.add('active');
+            document.getElementById('step-counter').innerText = "Menu";
+            document.getElementById('progress').style.width = `0%`;
+        }
+    </script>
+</body>
+</html>
